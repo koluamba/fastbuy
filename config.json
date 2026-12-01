@@ -1,0 +1,84 @@
+{
+  "brand": "FASTBUY",
+  "dailyWindowDays": 14,
+  "fullRefreshDays": 7,
+  "teams": [
+    {
+      "name": "mycleancorner",
+      "note": "был запас роликов, поэтому выкладка немного смещена по сроку",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "handle": "iguana.2819995",
+          "start": "2026-11-22"
+        },
+        {
+          "platform": "tiktok",
+          "handle": "mycleancorner2",
+          "start": "2026-11-22"
+        },
+        {
+          "platform": "youtube",
+          "handle": "UCNHEPHHafJRcARFAC4MQVDA",
+          "start": "2026-11-22",
+          "note": "с 22.11 был косяк по музыке"
+        },
+        {
+          "platform": "instagram",
+          "handle": "mycleancorner",
+          "start": "2026-11-22"
+        }
+      ]
+    },
+    {
+      "name": "himia",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "handle": "himia386",
+          "start": "2026-11-17"
+        },
+        {
+          "platform": "tiktok",
+          "handle": "himia56",
+          "start": "2026-11-17"
+        },
+        {
+          "platform": "vk",
+          "handle": "id1112289334",
+          "start": "2026-11-17"
+        }
+      ]
+    },
+    {
+      "name": "zereclean",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "handle": "@cleanformulali",
+          "start": "2026-11-20"
+        },
+        {
+          "platform": "instagram",
+          "handle": "zereclean",
+          "start": "2026-11-20"
+        },
+        {
+          "platform": "instagram",
+          "handle": "clean_life088",
+          "start": "2026-11-20"
+        },
+        {
+          "platform": "vk",
+          "handle": "club237689452",
+          "start": "2026-11-21"
+        },
+        {
+          "platform": "tiktok",
+          "handle": "zerecleanhouse",
+          "start": "2026-11-20"
+        }
+      ]
+    }
+  ]
+}
