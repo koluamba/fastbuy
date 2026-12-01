@@ -43,7 +43,7 @@ START = min(a["start"] for a in ACCOUNTS)
 
 ERRORS, DEBUG = [], []
 SECRETS = []
-for _k in ("APIFY_TOKEN", "YOUTUBE_API_KEY"):
+for _k in ("APIFY_TOKEN", "YOUTUBE_API_KEY", "WB_TOKEN"):
     if os.environ.get(_k):
         os.environ[_k] = os.environ[_k].strip()
         SECRETS.append(os.environ[_k])
@@ -62,9 +62,10 @@ def fail(where, e):
     log("⚠️ ", msg)
 
 
-def http(method, url, body=None, timeout=120, retries=2):
+def http(method, url, body=None, timeout=120, retries=2, headers=None):
     data = json.dumps(body).encode() if body is not None else None
     h = {"Content-Type": "application/json"} if body is not None else {}
+    h.update(headers or {})
     for attempt in range(retries + 1):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h, method=method),
@@ -265,6 +266,41 @@ def collect_youtube(acc):
     return out
 
 
+# ───────────────────────── WB: поисковые запросы карточек ─────────────────────────
+def collect_wb_search(raw):
+    """По каким поисковым запросам покупатели находят карточки из config.json → wb.products.
+    Период: с даты старта по вчера против такого же периода до старта."""
+    tok = os.environ.get("WB_TOKEN")
+    prods = (CFG.get("wb") or {}).get("products") or []
+    if not tok or not prods:
+        return
+    n = (SNAP - START).days + 1
+    cur_p = {"start": str(START), "end": str(SNAP)}
+    past_p = {"start": str(START - dt.timedelta(days=n)), "end": str(START - dt.timedelta(days=1))}
+    keep = ("frequency", "weekFrequency", "openCard", "addToCart", "orders", "medianPosition", "avgPosition", "visibility")
+
+    def slim(v):
+        return {k: v.get(k) for k in ("current", "dynamics") if k in v} if isinstance(v, dict) else v
+
+    body = {"currentPeriod": cur_p, "pastPeriod": past_p, "nmIds": [int(p["nmId"]) for p in prods],
+            "topOrderBy": "openCard", "orderBy": {"field": "openCard", "mode": "desc"},
+            "limit": 30, "includeSubstitutedSKUs": False, "includeSearchTexts": True}
+    try:
+        j = http("POST", "https://seller-analytics-api.wildberries.ru/api/v2/search-report/product/search-texts",
+                 body, headers={"Authorization": tok})
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"WB HTTP {e.code} {e.read()[:200].decode('utf-8', 'replace')}")
+    rows = []
+    for it in ((j or {}).get("data") or {}).get("items") or []:
+        r = {"text": it.get("text"), "nmId": it.get("nmId")}
+        for k in keep:
+            if k in it:
+                r[k] = slim(it[k])
+        rows.append(r)
+    raw["wbSearch"] = {"date": str(SNAP), "current": cur_p, "past": past_p, "rows": rows}
+    log(f"WB поисковые запросы: {len(rows)} строк ({cur_p['start']}…{cur_p['end']} против {past_p['start']}…{past_p['end']})")
+
+
 COLLECT = {"instagram": collect_instagram, "tiktok": collect_tiktok, "youtube": collect_youtube, "vk": collect_vk}
 
 
@@ -356,6 +392,11 @@ def main():
             rec["snap"][str(SNAP)] = max(v["views"], rec["snap"].get(str(SNAP), 0))
     except Exception as e:
         fail("VK ссылки (vk.txt)", e)
+
+    try:
+        collect_wb_search(raw)
+    except Exception as e:
+        fail("WB поисковые запросы", e)
 
     if FULL and ok_all:
         raw["lastFull"] = str(TODAY)
