@@ -1,6 +1,6 @@
 {
   "brand": "FASTBUY",
-  "dailyWindowDays": 14,
+  "dailyWindowDays": 7,
   "fullRefreshDays": 7,
   "teams": [
     {
