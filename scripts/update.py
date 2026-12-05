@@ -364,10 +364,21 @@ def main():
     FULL = (os.environ.get("FULL_REFRESH") == "1" or not last_full
             or (TODAY - dt.date.fromisoformat(last_full)).days >= FULL_EVERY)
     log("Режим:", "полный прогон всех роликов" if FULL else f"ролики за последние {WINDOW_DAYS} дн.")
+    # Instagram / TikTok / VK (Apify, платно) — раз в socialEveryDays дней; YouTube — каждый день.
+    # Ручной запуск (Run workflow) собирает всё сразу.
+    every = int(CFG.get("socialEveryDays", 2))
+    last_social = raw.get("lastSocial")
+    social_due = (os.environ.get("GITHUB_EVENT_NAME") != "schedule" or not last_social
+                  or (TODAY - dt.date.fromisoformat(last_social)).days >= every)
+    if not social_due:
+        log(f"Instagram/TikTok/VK: раз в {every} дн., последний сбор {last_social} — сегодня только YouTube")
+    social_got = 0
 
     ok_all, got_vk = True, set()
     for acc in ACCOUNTS:
         name = f"{acc['platform']} {acc['handle']}"
+        if acc["platform"] != "youtube" and not social_due:
+            continue
         try:
             got = COLLECT[acc["platform"]](acc)
         except Exception as e:
@@ -377,6 +388,8 @@ def main():
             continue
         DEBUG.append({"account": name, "videos": len(got), "since": str(since_of(acc))})
         log(f"{name}: {len(got)} роликов с {since_of(acc)}")
+        if acc["platform"] != "youtube":
+            social_got += len(got)
         for v in got:
             if v["platform"] == "vk":
                 got_vk.add(v["id"])
@@ -384,7 +397,7 @@ def main():
             rec.update({k: v[k] for k in ("platform", "team", "account", "url", "title", "published")})
             rec["snap"][str(SNAP)] = max(v["views"], rec["snap"].get(str(SNAP), 0))
     try:
-        for v in collect_vk_links():
+        for v in (collect_vk_links() if social_due else []):
             if v["id"] in got_vk:
                 continue
             rec = vids.setdefault(v["id"], {"snap": {}})
@@ -398,7 +411,9 @@ def main():
     except Exception as e:
         fail("WB поисковые запросы", e)
 
-    if FULL and ok_all:
+    if social_due and social_got:
+        raw["lastSocial"] = str(TODAY)
+    if FULL and ok_all and social_due:
         raw["lastFull"] = str(TODAY)
     if ok_all:
         raw["lastOk"] = str(TODAY)
