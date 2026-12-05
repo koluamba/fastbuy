@@ -180,7 +180,7 @@ def collect_vk(acc):
     m = re.fullmatch(r"(id|club|public)(\d+)", h)
     author = (f"https://vk.com/clips{m.group(2)}" if m.group(1) == "id" else f"https://vk.com/clips-{m.group(2)}") \
         if m else f"https://vk.com/{h}"
-    items = apify("automation-lab~vk-clips-scraper", {"mode": "author", "authors": [author], "maxItems": LIMIT})
+    items = apify("automation-lab~vk-clips-scraper", {"mode": "author", "authors": [author], "maxItems": 200 if FULL else 30})
     out = []
     for x in items:
         url = x.get("clipUrl") or x.get("url") or ""
